@@ -378,9 +378,9 @@
 ;;;; MARKDOWN
 (use-package markdown-ts-mode
   :ensure nil
-  :mode ("\\.md\\'" "\\.mdx'" "\\.markdown\\'")
+  :mode ("\\.md\\'" "\\.mdx\\'" "\\.markdown\\'")
   :config
-  (require 'markdown-mode-x))
+  (require 'markdown-ts-mode-x))
 
 ;; Corfu - modern completion UI that integrates with Vertico/Orderless
 (use-package corfu
