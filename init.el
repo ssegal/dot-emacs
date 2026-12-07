@@ -102,7 +102,10 @@
 (transient-mark-mode 1)
 (context-menu-mode 1)
 (global-hl-line-mode)
+(global-auto-revert-mode 1)
 (setopt delete-selection-save-to-register nil)
+(setopt enable-recursive-minibuffers t)
+(setopt minibuffer-prompt-properties '(read-only t cursor-intangible t face minibuffer-prompt))
 
 ;; Use block cursor for overwrite-mode
 (setopt cursor-type 'bar)
@@ -162,44 +165,6 @@
 
 (use-package git-modes
   :defer t)
-
-(unless (version< emacs-version "29.4")
-  (use-package consult-gh
-    :defer t
-    :after consult)
-
-  (use-package consult-gh-embark
-    :defer t
-    :after consult-gh
-    :config
-    (consult-gh-embark-mode +1))
-
-  (use-package consult-gh-forge
-    :defer t
-    :after consult-gh
-    :config
-    (consult-gh-forge-mode +1))
-
-  (use-package consult-gh-nerd-icons
-    :defer t
-    :after (consult-gh nerd-icons)
-    :config
-    (consult-gh-nerd-icons-mode +1)))
-
-(use-package consult-magit
-  :defer t
-  :hook (magit-status-mode . consult-magit-record-repo)
-  :init
-  (bind-key "C-x C-g" 'consult-magit))
-
-(use-package consult-ghostel
-  :init
-  (consult-ghostel-mode)
-  :bind (("C-c t" . consult-ghostel)
-         :map project-prefix-map
-         ("m" . consult-ghostel-project)
-         :map ghostel-semi-char-mode-map
-         ("C-c h" . consult-ghostel-history)))
 
 ;;;; PROGRAMMING
 
@@ -418,6 +383,11 @@
   (dolist (face (face-list))
     (when (string-prefix-p "nerd-icons-" (symbol-name face))
       (set-face-attribute face nil :slant 'normal)))
+  (define-advice nerd-icons--icon-info (:filter-return (icon) no-italic)
+    "Prevent nerd-icons from inheriting italic slant."
+    (when (stringp icon)
+      (add-face-text-property 0 (length icon) '(:slant normal) nil icon))
+    icon)
   (add-to-list 'nerd-icons-mode-icon-alist '(ghostel-mode nerd-icons-devicon "nf-dev-terminal")))
 
 (use-package treemacs-nerd-icons
@@ -464,18 +434,129 @@
 (use-package orderless
   :custom
   (completion-styles '(orderless basic))
-  (completion-category-overrides '((file (styles basic partial-completion)))))
+  (completion-category-overrides '((file (styles partial-completion))))
+  :config
+  (unless (version< emacs-version "31.1")
+    (setopt completion-pcm-leading-wildcard t)))
 
 ;; 3. The Commands: Replaces Swiper and Counsel
+;; Example configuration for Consult
 (use-package consult
-  :bind (;; Replaces Swiper
-         ("C-s" . consult-line)
-         ;; Replaces counsel-switch-to-buffer
-         ("C-x b" . consult-buffer)
-         ;; Replaces counsel-yank-pop
-         ("M-y" . consult-yank-pop)
-         ;; Replaces counsel-rg / counsel-ag
-         ("M-g g" . consult-ripgrep)))
+  ;; Replace bindings. Lazily loaded by `use-package'.
+  :bind (;; C-c bindings in `mode-specific-map'
+         ("C-c M-x" . consult-mode-command)
+         ("C-c h" . consult-history)
+         ("C-c k" . consult-kmacro)
+         ("C-c m" . consult-man)
+         ("C-c i" . consult-info)
+         ([remap Info-search] . consult-info)
+         ;; C-x bindings in `ctl-x-map'
+         ("C-x M-:" . consult-complex-command)     ;; orig. repeat-complex-command
+         ("C-x b" . consult-buffer)                ;; orig. switch-to-buffer
+         ("C-x 4 b" . consult-buffer-other-window) ;; orig. switch-to-buffer-other-window
+         ("C-x 5 b" . consult-buffer-other-frame)  ;; orig. switch-to-buffer-other-frame
+         ("C-x t b" . consult-buffer-other-tab)    ;; orig. switch-to-buffer-other-tab
+         ("C-x r b" . consult-bookmark)            ;; orig. bookmark-jump
+         ("C-x p b" . consult-project-buffer)      ;; orig. project-switch-to-buffer
+         ;; Custom M-# bindings for fast register access
+         ("M-#" . consult-register-load)
+         ("M-'" . consult-register-store)          ;; orig. abbrev-prefix-mark (unrelated)
+         ("C-M-#" . consult-register)
+         ;; Other custom bindings
+         ("M-y" . consult-yank-pop)                ;; orig. yank-pop
+         ("C-s" . consult-line)                    ;; orig. isearch-forward
+         ;; M-g bindings in `goto-map'
+         ("M-g e" . consult-compile-error)
+         ("M-g r" . consult-grep-match)
+         ("M-g f" . consult-flymake)               ;; Alternative: consult-flycheck
+         ("M-g g" . consult-goto-line)             ;; orig. goto-line
+         ("M-g M-g" . consult-goto-line)           ;; orig. goto-line
+         ("M-g o" . consult-outline)               ;; Alternative: consult-org-heading
+         ("M-g m" . consult-mark)
+         ("M-g k" . consult-global-mark)
+         ("M-g i" . consult-imenu)
+         ("M-g I" . consult-imenu-multi)
+         ;; M-s bindings in `search-map'
+         ("M-s d" . consult-find)                  ;; Alternative: consult-fd
+         ("M-s c" . consult-locate)
+         ("M-s g" . consult-grep)
+         ("M-s G" . consult-git-grep)
+         ("M-s r" . consult-ripgrep)
+         ("M-s l" . consult-line)
+         ("M-s L" . consult-line-multi)
+         ("M-s s" . isearch-forward)
+         ("M-s k" . consult-keep-lines)
+         ("M-s u" . consult-focus-lines)
+         ;; Isearch integration
+         ("M-s e" . consult-isearch-history)
+         :map isearch-mode-map
+         ("M-e" . consult-isearch-history)         ;; orig. isearch-edit-string
+         ("M-s e" . consult-isearch-history)       ;; orig. isearch-edit-string
+         ("M-s l" . consult-line)                  ;; needed by consult-line to detect isearch
+         ("M-s L" . consult-line-multi)            ;; needed by consult-line to detect isearch
+         ;; Minibuffer history
+         :map minibuffer-local-map
+         ("M-s" . consult-history)                 ;; orig. next-matching-history-element
+         ("M-r" . consult-history))                ;; orig. previous-matching-history-element
+
+  ;; The :init configuration is always executed (Not lazy)
+  :init
+
+  ;; Use Consult to select xref locations with preview
+  (setq xref-show-xrefs-function #'consult-xref
+        xref-show-definitions-function #'consult-xref)
+
+  ;; Configure other variables and modes in the :config section,
+  ;; after lazily loading the package.
+  :config
+
+  ;; Optionally configure the narrowing key.
+  ;; Both < and C-+ work reasonably well.
+  (setq consult-narrow-key "<") ;; "C-+"
+
+  ;; Optionally make narrowing help available in the minibuffer.
+  ;; You may want to use `embark-prefix-help-command' or which-key instead.
+  ;; (keymap-set consult-narrow-map (concat consult-narrow-key " ?") #'consult-narrow-help)
+  )
+
+(unless (version< emacs-version "29.4")
+  (use-package consult-gh
+    :defer t
+    :after consult)
+
+  (use-package consult-gh-embark
+    :defer t
+    :after consult-gh
+    :config
+    (consult-gh-embark-mode +1))
+
+  (use-package consult-gh-forge
+    :defer t
+    :after consult-gh
+    :config
+    (consult-gh-forge-mode +1))
+
+  (use-package consult-gh-nerd-icons
+    :defer t
+    :after (consult-gh nerd-icons)
+    :config
+    (consult-gh-nerd-icons-mode +1)))
+
+(use-package consult-magit
+  :defer t
+  :hook (magit-status-mode . consult-magit-record-repo)
+  :init
+  (bind-key "C-x C-g" 'consult-magit))
+
+(use-package consult-ghostel
+  :init
+  (consult-ghostel-mode)
+  :bind (("C-c t" . consult-ghostel)
+         :map project-prefix-map
+         ("m" . consult-ghostel-project)
+         :map ghostel-semi-char-mode-map
+         ("C-c h" . consult-ghostel-history)))
+
 
 ;; 4. Rich Meta-Information (Optional but highly recommended)
 (use-package marginalia
@@ -508,12 +589,10 @@
 
 ;; Integrates Consult search buffers with Embark actions
 (use-package embark-consult
-  :after (embark consult)
   :hook
   (embark-collect-mode . consult-preview-at-point-mode))
 
-(use-package embark-vc
-  :after embark)
+(use-package embark-vc)
 
 (use-package popper
   :demand t
