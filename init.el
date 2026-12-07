@@ -5,7 +5,7 @@
 
 ;; Prefer newer files.  This is first so that it affects all
 ;; subsequent loads.
-(setq load-prefer-newer t)
+(setopt load-prefer-newer t)
 
 ;; Add a local path for non-package.el themes.
 (when (boundp 'custom-theme-load-path)
@@ -21,23 +21,23 @@
 
 ;; Move customizer stuff to another file so it doesn't clog up this
 ;; one.
-(setq custom-file (expand-file-name "custom.el" user-emacs-directory))
+(setopt custom-file (expand-file-name "custom.el" user-emacs-directory))
 (load custom-file 'noerror)
 
 ;; Backups, go hide!
 (defconst my/backup-directory (expand-file-name "backups" user-emacs-directory))
 (unless (file-directory-p my/backup-directory)
   (make-directory my/backup-directory))
-(setq backup-directory-alist `((".*" . ,my/backup-directory))
-      delete-old-versions t
-      version-control t)
+(setopt backup-directory-alist `((".*" . ,my/backup-directory))
+        delete-old-versions t
+        version-control t)
 
 ;; Auto-saves, go hide too!
 (defconst my/auto-save-directory (expand-file-name "autosaves" user-emacs-directory))
 (unless (file-directory-p my/auto-save-directory)
   (make-directory my/auto-save-directory))
-(setq auto-save-file-name-transforms
-      `((".*" ,my/auto-save-directory t)))
+(setopt auto-save-file-name-transforms
+        `((".*" ,my/auto-save-directory t)))
 
 ;; Make my own local lisp directory
 (defconst my/lisp-directory (expand-file-name "lisp" user-emacs-directory))
@@ -47,31 +47,19 @@
 
 ;; package.el
 (require 'package)
-(setq package-archives
-      '(("gnu" . "https://elpa.gnu.org/packages/")
-        ("nongnu" . "https://elpa.nongnu.org/nongnu/")
-        ("melpa" . "https://snapshots.melpa.org/packages/"))
-      package-archive-priorities
-      '(("gnu" . 99)
-        ("nongnu" . 80)
-        ("melpa" . 50)))
-
-
-(unless (fboundp 'use-package)
-  ;; If we don't have use-package, then this is a first-time running
-  ;; on an Emacs without use-package built-in.  In this case, we
-  ;; should install it with package.el.
-  (package-install 'use-package)
-
-  (eval-when-compile
-    (require 'use-package)))
+(setopt package-archives
+        '(("gnu" . "https://elpa.gnu.org/packages/")
+          ("nongnu" . "https://elpa.nongnu.org/nongnu/")
+          ("melpa" . "https://snapshots.melpa.org/packages/"))
+        package-archive-priorities
+        '(("gnu" . 99)
+          ("nongnu" . 80)
+          ("melpa" . 50)))
 
 ;; Have use-package default to downloading the package if it doesn't
 ;; exist.  This can still be overridden on a package-specific basis
 ;; with ":ensure nil"
-(setq use-package-always-ensure t)
-
-(use-package bind-key)
+(setopt use-package-always-ensure t)
 
 ;; Use ibuffer
 (bind-key "C-x C-b" 'ibuffer)
@@ -89,14 +77,13 @@
 ;; recentf-mode
 (use-package recentf
   :demand t
-  :init
-  (setq recentf-exclude '("/elpa/" ".recentf" "COMMIT_EDITMSG"))
+  :custom
+  (recentf-exclude '("/elpa/" ".recentf" "COMMIT_EDITMSG"))
   :config
   (recentf-mode 1)
   :bind ("C-x C-r" . recentf-open-files))
 
 (use-package doom-themes
-  :ensure t
   :custom
   (doom-dark+-blue-modeline t)
   (doom-themes-treemacs-theme "doom-colors")
@@ -107,7 +94,6 @@
   (doom-themes-visual-bell-config))
 
 (use-package doom-modeline
-  :ensure t
   :init (doom-modeline-mode 1))
 
 (global-tab-line-mode 1)
@@ -116,12 +102,12 @@
 (transient-mark-mode 1)
 (context-menu-mode 1)
 (global-hl-line-mode)
-(setq delete-selection-save-to-register nil)
+(setopt delete-selection-save-to-register nil)
 
 ;; Use block cursor for overwrite-mode
-(setq-default cursor-type 'bar)
+(setopt cursor-type 'bar)
 (unless (version< emacs-version "31.1")
-  (setq xterm-update-cursor t))
+  (setopt xterm-update-cursor t))
 (add-hook 'overwrite-mode-hook
           (lambda ()
             (setq cursor-type (if overwrite-mode 'box 'bar))))
@@ -131,8 +117,11 @@
   (use-package kkp
     :hook (tty-setup . global-kkp-mode)))
 
+(setopt xref-search-program 'ripgrep)
+(setopt grep-command "rg -nS --no-heading ")
+(setopt grep-use-null-device nil)
+
 (use-package rg
-  :bind (("C-c s" . rg-menu))
   :config
   (rg-enable-default-bindings))
 
@@ -204,7 +193,8 @@
   (bind-key "C-x C-g" 'consult-magit))
 
 (use-package consult-ghostel
-  :hook (after-init . consult-ghostel-mode)
+  :init
+  (consult-ghostel-mode)
   :bind (("C-c t" . consult-ghostel)
          :map project-prefix-map
          ("m" . consult-ghostel-project)
@@ -247,7 +237,7 @@
     :defer t))
 
 ;; I hate tabs.
-(setq-default indent-tabs-mode nil)
+(setopt indent-tabs-mode nil)
 
 ;; But Linus likes tabs, so monkey-patch the built-in "linux" style to
 ;; enable indent-tabs-mode.
@@ -262,7 +252,7 @@
                (c-basic-offset . 4)
                (indent-tabs-mode . nil)))
 
-(setq c-default-style (quote ((java-mode . "java") (awk-mode . "awk") (other . "meraki"))))
+(setopt c-default-style (quote ((java-mode . "java") (awk-mode . "awk") (other . "meraki"))))
 
 (use-package editorconfig
   :init
@@ -289,7 +279,7 @@
           rust-mode rust-ts-mode
           toml-mode toml-ts-mode
           sh-mode bash-ts-mode) . eglot-ensure))
-(use-package rust-mode)
+(use-package rust-mode :defer t)
 
 (use-package which-key
   :init
@@ -336,43 +326,31 @@
 ;;;; TERMINAL
 (use-package ghostel
   :defer t
+  :hook (eshell-mode . ghostel-eshell-visual-command-mode)
   :custom
   (ghostel-bold-color 'bright)
   (ghostel-enable-osc52 t)
   (ghostel-module-auto-install 'download)
-  :config
-  (set-face-attribute 'ghostel-color-black nil :foreground "#000000")
-  (set-face-attribute 'ghostel-color-red nil :foreground "#cd3131")
-  (set-face-attribute 'ghostel-color-green nil :foreground "#0dbc79")
-  (set-face-attribute 'ghostel-color-yellow nil :foreground "#e5e510")
-  (set-face-attribute 'ghostel-color-blue nil :foreground "#2472c8")
-  (set-face-attribute 'ghostel-color-magenta nil :foreground "#bc3fbc")
-  (set-face-attribute 'ghostel-color-cyan nil :foreground "#11a8cd")
-  (set-face-attribute 'ghostel-color-white nil :foreground "#cccccc")
-  (set-face-attribute 'ghostel-color-bright-black nil :foreground "#666666")
-  (set-face-attribute 'ghostel-color-bright-red nil :foreground "#f14c4c")
-  (set-face-attribute 'ghostel-color-bright-green nil :foreground "#23d18b")
-  (set-face-attribute 'ghostel-color-bright-yellow nil :foreground "#f5f543")
-  (set-face-attribute 'ghostel-color-bright-blue nil :foreground "#3b8eea")
-  (set-face-attribute 'ghostel-color-bright-magenta nil :foreground "#d670d6")
-  (set-face-attribute 'ghostel-color-bright-cyan nil :foreground "#29b8db")
-  (set-face-attribute 'ghostel-color-bright-white nil :foreground "#ffffff"))
-
-(use-package ghostel-eshell
-  :after ghostel
-  :ensure nil
-  :hook (eshell-mode . ghostel-eshell-visual-command-mode))
-
-(use-package ghostel-compile
-  :after ghostel
-  :ensure nil
+  :custom-face
+  (ghostel-color-black ((t (:foreground "#000000"))))
+  (ghostel-color-red ((t (:foreground "#cd3131"))))
+  (ghostel-color-green ((t (:foreground "#0dbc79"))))
+  (ghostel-color-yellow ((t (:foreground "#e5e510"))))
+  (ghostel-color-blue ((t (:foreground "#2472c8"))))
+  (ghostel-color-magenta ((t (:foreground "#bc3fbc"))))
+  (ghostel-color-cyan ((t (:foreground "#11a8cd"))))
+  (ghostel-color-white ((t (:foreground "#cccccc"))))
+  (ghostel-color-bright-black ((t (:foreground "#666666"))))
+  (ghostel-color-bright-red ((t (:foreground "#f14c4c"))))
+  (ghostel-color-bright-green ((t (:foreground "#23d18b"))))
+  (ghostel-color-bright-yellow ((t (:foreground "#f5f543"))))
+  (ghostel-color-bright-blue ((t (:foreground "#3b8eea"))))
+  (ghostel-color-bright-magenta ((t (:foreground "#d670d6"))))
+  (ghostel-color-bright-cyan ((t (:foreground "#29b8db"))))
+  (ghostel-color-bright-white ((t (:foreground "#ffffff"))))
   :init
-  (ghostel-compile-global-mode))
-
-(use-package ghostel-comint
-  :after ghostel
-  :ensure nil
-  :init
+  (ghostel-compile-global-mode)
+  (ghostel-shell-command-global-mode)
   (ghostel-comint-global-mode))
 
 ;;;; MARKDOWN
@@ -514,6 +492,12 @@
   ;; Optionally replace the minibuffer help with Embark
   (setq prefix-help-command #'embark-prefix-help-command)
 
+  (add-hook 'eldoc-documentation-functions #'embark-eldoc-first-target)
+  (setopt eldoc-documentation-strategy #'eldoc-documentation-compose-eagerly)
+
+  ;; Add Embark to the mouse context menu.
+  (add-hook 'context-menu-functions #'embark-context-menu 100)
+
   :config
   ;; Hide the mode line of the Embark live-reporting buffer
   (add-to-list 'display-buffer-alist
@@ -536,21 +520,20 @@
   :bind (("C-`" . popper-toggle)
          ("M-`" . popper-cycle)
          ("C-M-`" . popper-toggle-type))
-  :init
-  (setq popper-reference-buffers
-        '("\\*Messages\\*"
-          "\\*Warnings\\*"
-          "Output\\*$"
-          "\\*Async Shell Command\\*"
-          help-mode
-          compliation-mode
-          vterm-mode))
+  :custom
+  (popper-reference-buffers
+   '("\\*Messages\\*"
+     "\\*Warnings\\*"
+     "Output\\*$"
+     "\\*Async Shell Command\\*"
+     help-mode
+     compliation-mode
+     vterm-mode))
   :config
   (popper-mode +1)
   (popper-echo-mode +1))
 
 (use-package diff-hl
-  :ensure t
   :hook (magit-post-refresh . diff-hl-magit-post-refresh)
   :init
   (global-diff-hl-mode 1)
@@ -559,7 +542,7 @@
 
 ;;;; UNIQUIFY
 (require 'uniquify)
-(setq uniquify-buffer-name-style 'post-forward-angle-brackets)
+(setopt uniquify-buffer-name-style 'post-forward-angle-brackets)
 
 ;;;; FRAME AND WINDOW NAVIGATION
 
@@ -581,15 +564,17 @@
   (scroll-bar-mode 0))
 (show-paren-mode 1)
 (column-number-mode 1)
-(setq inhibit-startup-screen t)
+(setopt inhibit-startup-screen t)
 (pixel-scroll-precision-mode 1)
 
-;; Since I use widescreen monitors everywhere, prefer
-;; horizontal split to vertical split.
-(setq split-height-threshold nil)
-(setq split-width-threshold 120)
+;; Prefer horizontal split to vertical split.
+(setopt split-height-threshold nil)
+(setopt split-width-threshold 120)
 
-(setq hexl-bits 8)
+(use-package hexl
+  :commands (hexl-mode hexl-find-file hexlify-buffer)
+  :custom
+  (hexl-bits 8))
 
 (defun close-and-kill-next-pane ()
   "If there are multiple windows, then close the other pane and kill the buffer in it also."
@@ -599,7 +584,6 @@
   (if (not (one-window-p))
       (delete-window)))
 
-;(bind-key "C-x /" 'window-layout-transpose)
 (bind-key "C-c x" 'close-and-kill-next-pane)
 
 ;;;; SYSTEM-SPECIFIC SETUP
@@ -609,7 +593,7 @@
        (eq system-type 'darwin)
        (version< emacs-version "30.1")
        (executable-find "gls"))
-  (setq insert-directory-program "gls"))
+  (setopt insert-directory-program "gls"))
 
 ;; For GUI windows, try fonts
 (defun my/set-preferred-font (frame)
