@@ -3,21 +3,9 @@
 (when (version< emacs-version "29.1")
   (error "Emacs version 29.1 or later required"))
 
-;; Prefer newer files.  This is first so that it affects all
-;; subsequent loads.
-(setopt load-prefer-newer t)
-
 ;; Add a local path for non-package.el themes.
 (when (boundp 'custom-theme-load-path)
   (add-to-list 'custom-theme-load-path (expand-file-name "themes"  user-emacs-directory)))
-
-;; reduce the frequency of garbage collection by making it happen on
-;; each 50MB of allocated data (the default is on every 0.76MB)
-(setq gc-cons-threshold 50000000)
-
-;; Reset to a more reasonable value after startup for better responsiveness
-(add-hook 'emacs-startup-hook
-          (lambda () (setq gc-cons-threshold 800000)))
 
 ;; Move customizer stuff to another file so it doesn't clog up this
 ;; one.
@@ -87,13 +75,14 @@
   :custom
   (doom-dark+-blue-modeline t)
   (doom-themes-treemacs-theme "doom-colors")
-  (doom-modeline-indent-info t)
   :config
   (load-theme 'doom-dark+ t)
   (doom-themes-treemacs-config)
   (doom-themes-visual-bell-config))
 
 (use-package doom-modeline
+  :custom
+  (doom-modeline-indent-info t)
   :init (doom-modeline-mode 1))
 
 (global-tab-line-mode 1)
