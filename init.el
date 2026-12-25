@@ -71,17 +71,18 @@
   (recentf-mode 1)
   :bind ("C-x C-r" . recentf-open-files))
 
-(use-package doom-themes
+(use-package modus-themes
+  :demand t
+  :pin melpa
   :custom
-  (doom-dark+-blue-modeline t)
-  (doom-themes-treemacs-theme "doom-colors")
+  (modus-themes-italic-constructs t)
+  (modus-themes-bold-constructs nil)
   :config
-  (load-theme 'doom-dark+ t)
-  (doom-themes-treemacs-config)
-  (doom-themes-visual-bell-config))
+  (modus-themes-load-theme 'modus-vivendi))
 
 (use-package doom-modeline
   :custom
+  (doom-modeline-project-name 'non-remote)
   (doom-modeline-indent-info t)
   :init (doom-modeline-mode 1))
 
@@ -90,11 +91,16 @@
 (delete-selection-mode 1)
 (transient-mark-mode 1)
 (context-menu-mode 1)
-(global-hl-line-mode)
-(global-auto-revert-mode 1)
+(mouse-shift-adjust-mode 1)
+(global-hl-line-mode 1)
 (setopt delete-selection-save-to-register nil)
 (setopt enable-recursive-minibuffers t)
 (setopt minibuffer-prompt-properties '(read-only t cursor-intangible t face minibuffer-prompt))
+
+(setopt auto-revert-interval 1)
+(setopt auto-revert-avoid-polling t)
+(setopt auto-revert-check-vc-info t)
+(global-auto-revert-mode 1)
 
 ;; Use block cursor for overwrite-mode
 (setopt cursor-type 'bar)
@@ -285,6 +291,8 @@
   (ghostel-bold-color 'bright)
   (ghostel-enable-osc52 t)
   (ghostel-module-auto-install 'download)
+  :bind (:map ghostel-semi-char-mode-map
+         ("C-s" . consult-line))
   :custom-face
   (ghostel-color-black ((t (:foreground "#000000"))))
   (ghostel-color-red ((t (:foreground "#cd3131"))))
@@ -308,36 +316,12 @@
   (ghostel-comint-global-mode))
 
 ;;;; MARKDOWN
+
 (use-package markdown-ts-mode
   :ensure nil
   :mode ("\\.md\\'" "\\.mdx\\'" "\\.markdown\\'")
   :config
   (require 'markdown-ts-mode-x))
-
-;; Corfu - modern completion UI that integrates with Vertico/Orderless
-(use-package corfu
-  :custom
-  (corfu-auto t)
-  :init
-  (global-corfu-mode)
-  (corfu-mouse-mode)
-  (corfu-popupinfo-mode)
-  :config
-  (keymap-unset corfu-map "RET"))
-
-;; Corfu's popup uses child frames, which didn't work in terminal
-;; frames before Emacs 31.  So for older Emacsen, use corfu-terminal
-;; to provide a terminal-friendly popup instead.
-(when (version< emacs-version "31.0")
-  (use-package corfu-terminal
-    :after corfu
-    :config
-    (defun my/corfu-terminal-set-up (&optional frame)
-      "Enable `corfu-terminal-mode' only when FRAME is a TTY frame."
-      (with-selected-frame (or frame (selected-frame))
-        (corfu-terminal-mode (if (display-graphic-p) -1 1))))
-    (add-hook 'server-after-make-frame-hook #'my/corfu-terminal-set-up)
-    (my/corfu-terminal-set-up)))
 
 (add-hook 'prog-mode-hook (lambda ()
                             (display-line-numbers-mode 1)
@@ -409,7 +393,7 @@
   :config
   (tab-line-nerd-icons-global-mode))
 
-;;;; VERTICO AND FRIENDS
+;;;; MINAD STACK
 
 ;; 1. The UI: Replaces Ivy core
 (use-package vertico
@@ -583,6 +567,38 @@
 
 (use-package embark-vc)
 
+;; Corfu - modern completion UI that integrates with Vertico/Orderless
+(use-package corfu
+  :custom
+  (corfu-auto t)
+  :init
+  (global-corfu-mode)
+  (corfu-mouse-mode)
+  (corfu-popupinfo-mode)
+  :config
+  (keymap-unset corfu-map "RET"))
+
+;; Corfu's popup uses child frames, which didn't work in terminal
+;; frames before Emacs 31.  So for older Emacsen, use corfu-terminal
+;; to provide a terminal-friendly popup instead.
+(when (version< emacs-version "31.0")
+  (use-package corfu-terminal
+    :after corfu
+    :config
+    (defun my/corfu-terminal-set-up (&optional frame)
+      "Enable `corfu-terminal-mode' only when FRAME is a TTY frame."
+      (with-selected-frame (or frame (selected-frame))
+        (corfu-terminal-mode (if (display-graphic-p) -1 1))))
+    (add-hook 'server-after-make-frame-hook #'my/corfu-terminal-set-up)
+    (my/corfu-terminal-set-up)))
+
+(use-package cape
+  :bind ("C-c p" . cape-prefix-map)
+  :init
+  (add-hook 'completion-at-point-functions #'cape-dabbrev)
+  (add-hook 'completion-at-point-functions #'cape-file)
+  (add-hook 'completion-at-point-functions #'cape-elisp-block))
+
 (use-package popper
   :demand t
   :bind (("C-`" . popper-toggle)
@@ -621,6 +637,11 @@
   :custom
   ;; Jump to windows across all visible frames, replacing frame-tag.
   (aw-scope 'visible))
+
+;;;; AI
+
+(use-package ai-code
+  :bind ("C-c a" . ai-code-menu))
 
 ;;;; MISC
 
