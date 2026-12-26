@@ -288,32 +288,15 @@
   :defer t
   :hook (eshell-mode . ghostel-eshell-visual-command-mode)
   :custom
-  (ghostel-bold-color 'bright)
   (ghostel-enable-osc52 t)
   (ghostel-module-auto-install 'download)
   :bind (:map ghostel-semi-char-mode-map
          ("C-s" . consult-line))
-  :custom-face
-  (ghostel-color-black ((t (:foreground "#000000"))))
-  (ghostel-color-red ((t (:foreground "#cd3131"))))
-  (ghostel-color-green ((t (:foreground "#0dbc79"))))
-  (ghostel-color-yellow ((t (:foreground "#e5e510"))))
-  (ghostel-color-blue ((t (:foreground "#2472c8"))))
-  (ghostel-color-magenta ((t (:foreground "#bc3fbc"))))
-  (ghostel-color-cyan ((t (:foreground "#11a8cd"))))
-  (ghostel-color-white ((t (:foreground "#cccccc"))))
-  (ghostel-color-bright-black ((t (:foreground "#666666"))))
-  (ghostel-color-bright-red ((t (:foreground "#f14c4c"))))
-  (ghostel-color-bright-green ((t (:foreground "#23d18b"))))
-  (ghostel-color-bright-yellow ((t (:foreground "#f5f543"))))
-  (ghostel-color-bright-blue ((t (:foreground "#3b8eea"))))
-  (ghostel-color-bright-magenta ((t (:foreground "#d670d6"))))
-  (ghostel-color-bright-cyan ((t (:foreground "#29b8db"))))
-  (ghostel-color-bright-white ((t (:foreground "#ffffff"))))
   :init
   (ghostel-compile-global-mode)
   (ghostel-shell-command-global-mode)
-  (ghostel-comint-global-mode))
+  (ghostel-comint-global-mode)
+  (ghostel-status-indicator-mode))
 
 ;;;; MARKDOWN
 
