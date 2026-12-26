@@ -641,7 +641,12 @@
 ;;;; AI
 
 (use-package ai-code
-  :bind ("C-c a" . ai-code-menu))
+  :demand t
+  :bind ("C-c a" . ai-code-menu)
+  :config
+  (ai-code-session-attention-mode 1)
+  (with-eval-after-load 'magit
+    (ai-code-magit-setup-transients)))
 
 ;;;; MISC
 
