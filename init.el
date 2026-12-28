@@ -39,7 +39,7 @@
         '(("gnu" . "https://elpa.gnu.org/packages/")
           ("nongnu" . "https://elpa.nongnu.org/nongnu/")
           ("melpa" . "https://snapshots.melpa.org/packages/"))
-        package-archive-priorities
+	package-archive-priorities
         '(("gnu" . 99)
           ("nongnu" . 80)
           ("melpa" . 50)))
@@ -49,6 +49,11 @@
 ;; with ":ensure nil"
 (setopt use-package-always-ensure t)
 
+(unless (package-installed-p 'gnu-elpa-keyring-update)
+  (unless package-archive-contents
+    (package-refresh-contents))
+  (package-install 'gnu-elpa-keyring-update))
+
 ;; Use ibuffer
 (bind-key "C-x C-b" 'ibuffer)
 
@@ -56,7 +61,9 @@
 (when (eq system-type 'darwin)
   (bind-key [home] 'beginning-of-line)
   (bind-key [end] 'end-of-line)
-  (bind-key "M-RET" 'toggle-frame-fullscreen))
+  (bind-key "M-RET" 'toggle-frame-fullscreen)
+  (global-unset-key (kbd "<C-wheel-up>"))
+  (global-unset-key (kbd "<C-wheel-down>")))
 
 (cua-mode 1)
 (bind-key "C-x r q" 'save-buffers-kill-emacs)
@@ -79,6 +86,8 @@
   (modus-themes-bold-constructs nil)
   :config
   (modus-themes-load-theme 'modus-vivendi))
+  (with-eval-after-load 'tab-bar
+    (setopt tab-bar-separator " "))
 
 (use-package doom-modeline
   :custom
@@ -86,7 +95,13 @@
   (doom-modeline-indent-info t)
   :init (doom-modeline-mode 1))
 
-(global-tab-line-mode 1)
+(tab-bar-mode 1)
+(setopt tab-bar-tab-hints t
+        tab-bar-select-tab-modifiers '(meta))
+(add-to-list 'tab-bar-format #'tab-bar-format-align-right t)
+
+(tab-bar-history-mode 1)
+
 (xterm-mouse-mode 1)
 (delete-selection-mode 1)
 (transient-mark-mode 1)
@@ -118,6 +133,12 @@
 (setopt xref-search-program 'ripgrep)
 (setopt grep-command "rg -nS --no-heading ")
 (setopt grep-use-null-device nil)
+
+(use-package auth-source-1password
+  :custom
+  (auth-source-1password-vault "Emacs")
+  :config
+  (auth-source-1password-enable))
 
 (use-package rg
   :config
@@ -319,15 +340,20 @@
   (treemacs-project-follow-mode t)
   :bind (:map global-map
         ("M-0"       . treemacs-select-window)
-        ("C-x t 1"   . treemacs-delete-other-windows)
-        ("C-x t t"   . treemacs)
-        ("C-x t d"   . treemacs-select-directory)
-        ("C-x t B"   . treemacs-bookmark)
-        ("C-x t C-t" . treemacs-find-file)
-        ("C-x t M-t" . treemacs-find-tag)))
+        ("C-c t 1"   . treemacs-delete-other-windows)
+        ("C-c t t"   . treemacs)
+        ("C-c t d"   . treemacs-select-directory)
+        ("C-c t B"   . treemacs-bookmark)
+        ("C-c t C-t" . treemacs-find-file)
+        ("C-c t M-t" . treemacs-find-tag)))
 
 (use-package treemacs-magit
   :after (treemacs magit))
+
+(use-package treemacs-tab-bar
+  :after treemacs
+  :config
+  (treemacs-set-scope-type 'Tabs))
 
 ;;;; ICONS
 
@@ -344,7 +370,21 @@
     (when (stringp icon)
       (add-face-text-property 0 (length icon) '(:slant normal) nil icon))
     icon)
-  (add-to-list 'nerd-icons-mode-icon-alist '(ghostel-mode nerd-icons-devicon "nf-dev-terminal")))
+  (add-to-list 'nerd-icons-mode-icon-alist '(ghostel-mode nerd-icons-devicon "nf-dev-terminal"))
+  ;; Use nerd icons for glyphs in tab bar, with support for mouse-overs in GUI frames
+  (with-eval-after-load 'tab-bar
+    (setopt tab-bar-close-button (propertize
+                                  (concat " " (nerd-icons-codicon "nf-cod-close" :height 0.6 :v-adjust 0.3) " ")
+                                  'close-tab t)
+            tab-bar-back-button (propertize
+                                 (concat " " (nerd-icons-codicon "nf-cod-arrow_left" :height 0.8 :v-adjust 0.2) " ")
+                                 'mouse-face '(:inherit tab-bar :box (:line-width (-1 . -1) :style released-button)))
+            tab-bar-forward-button (propertize
+                                 (concat " " (nerd-icons-codicon "nf-cod-arrow_right" :height 0.8 :v-adjust 0.2) " ")
+                                 'mouse-face '(:inherit tab-bar :box (:line-width (-1 . -1) :style released-button)))
+            tab-bar-new-button (propertize
+                                 (concat " " (nerd-icons-codicon "nf-cod-add" :height 0.8 :v-adjust 0.2) " ")
+                                 'mouse-face '(:inherit tab-bar :box (:line-width (-1 . -1) :style released-button))))))
 
 (use-package treemacs-nerd-icons
   :after (treemacs nerd-icons)
@@ -507,7 +547,7 @@
 (use-package consult-ghostel
   :init
   (consult-ghostel-mode)
-  :bind (("C-c t" . consult-ghostel)
+  :bind (("C-x m" . consult-ghostel)
          :map project-prefix-map
          ("m" . consult-ghostel-project)
          :map ghostel-semi-char-mode-map
@@ -554,6 +594,7 @@
 (use-package corfu
   :custom
   (corfu-auto t)
+  (global-corfu-minibuffer nil)
   :init
   (global-corfu-mode)
   (corfu-mouse-mode)

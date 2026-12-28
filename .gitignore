@@ -32,3 +32,5 @@ network-security.data
 /eshell
 /ai-code-backends-history.el
 /.ai.code.files
+/agent-shell
+/elisp-autofmt-cache
