@@ -1,7 +1,7 @@
 ;; -*- lexical-binding: t; -*-
 
-(when (version< emacs-version "29.1")
-  (error "Emacs version 29.1 or later required"))
+(when (version< emacs-version "31.1")
+  (error "Emacs version 31.1 or later required"))
 
 ;; Add a local path for non-package.el themes.
 (when (boundp 'custom-theme-load-path)
@@ -119,8 +119,7 @@
 
 ;; Use block cursor for overwrite-mode
 (setopt cursor-type 'bar)
-(unless (version< emacs-version "31.1")
-  (setopt xterm-update-cursor t))
+(setopt xterm-update-cursor t)
 (add-hook 'overwrite-mode-hook
           (lambda ()
             (setq cursor-type (if overwrite-mode 'box 'bar))))
@@ -184,38 +183,25 @@
 
 ;;;; PROGRAMMING
 
-;; treesit-auto will pull ABI 15 grammars.  Let's not even try to deal
-;; with ABI 14.  For some reason this doesn't work in a use-package
-;; :if block, so we'll handle it outside.  Also, treesit-auto is only
-;; useful for Emacs 30.1 and earlier, since its functionality is built
-;; into Emacs 31+.
-(when (and (version< emacs-version "31.1")
-           (fboundp 'treesit-available-p)
-           (treesit-available-p)
-           (<= 15 (treesit-library-abi-version)))
-  (use-package treesit-auto
-    :custom
-    (treesit-auto-install 'prompt)
-    :config
-    (treesit-auto-add-to-auto-mode-alist 'all)
-    (global-treesit-auto-mode)))
+(use-package treesit
+  :defer t
+  :ensure nil
+  :when (treesit-available-p)
+  :custom
+  (treesit-auto-install-grammars 'ask)
+  (treesit-enabled-modes t))
 
-(when (and (fboundp 'treesit-available-p)
-           (treesit-available-p))
-  (use-package treesit
-    :defer t
-    :ensure nil
-    :custom
-    (treesit-auto-install-grammars 'ask)
-    (treesit-enabled-modes t))
+(use-package devicetree-ts-mode
+  :after treesit
+  :when (treesit-available-p)
+  :defer t
+  :init
+  (add-to-list 'major-mode-remap-alist '(dts-mode . devicetree-ts-mode)))
 
-  (use-package devicetree-ts-mode
-    :after treesit
-    :defer t)
-
-  (use-package treesit-fold
-    :after treesit
-    :defer t))
+(use-package treesit-fold
+  :after treesit
+  :when (treesit-available-p)
+  :defer t)
 
 ;; I hate tabs.
 (setopt indent-tabs-mode nil)
@@ -260,21 +246,13 @@
           rust-mode rust-ts-mode
           toml-mode toml-ts-mode
           sh-mode bash-ts-mode) . eglot-ensure))
-(use-package rust-mode :defer t)
 
 (use-package which-key
   :init
   (which-key-mode))
 
-(use-package go-mode :defer t)
-(use-package go-dlv
-  :after go-mode)
-
-(use-package yaml-mode :defer t)
 (use-package systemd :defer t)
-
 (use-package docker :defer t)
-(use-package dockerfile-mode :defer t)
 (use-package polymode :defer t)
 ;; bitbake from MELPA isn't working because it depends on a polymode
 ;; version from the old MELPA repo.  Workaround is to pull it from vc
@@ -282,24 +260,59 @@
 (use-package bitbake
   :defer t
   :vc (:url "https://github.com/danielcmccarthy/bitbake-el.git" :rev :newest))
-(unless (version< emacs-version "30.1")
-  (use-package bazel :defer t))
-(use-package cmake-mode :defer t)
+(use-package bazel :defer t)
 (use-package meson-mode :defer t)
 (use-package protobuf-mode :defer t)
-(use-package jinja2-mode :defer t)
 (use-package ssh-config-mode :defer t)
 (use-package terraform-mode :defer t)
-(use-package toml :defer t)
-(use-package typescript-mode :defer t)
+
+(use-package jinja2-ts-mode
+  :when (treesit-available-p)
+  :defer t
+  :vc (:url "https://github.com/cat-emacs/jinja2-ts-mode"))
+
+(use-package go-template-ts-mode
+  :when (treesit-available-p)
+  :defer t
+  :vc (:url "https://github.com/cat-emacs/go-template-ts-mode"))
+
+;; Auto versioning doesn't seem to work with these.
+(use-package poly-any-template
+  :when (treesit-available-p)
+  :vc (:url "https://github.com/cat-emacs/poly-any-template"
+       :rev "v0.1.26"
+       :lisp-dir "lisp/shared"))
+
+(use-package poly-any-jinja2
+  :when (treesit-available-p)
+  :vc (:url "https://github.com/cat-emacs/poly-any-template"
+       :rev "v0.1.26"
+       :lisp-dir "lisp/jinja2")
+  :demand t)
+
+(use-package poly-any-go-template
+  :when (treesit-available-p)
+  :vc (:url "https://github.com/cat-emacs/poly-any-template"
+       :rev "v0.1.26"
+       :lisp-dir "lisp/go-template")
+  :demand t)
 
 ;;;; TRAMP
 (use-package tramp
   :custom
   (remote-file-name-inhibit-auto-save-visited t)
   (make-backup-files nil)
+  (tramp-propagate-emacsclient-tramp t)
   :config
   (add-to-list 'tramp-remote-path "~/.local/bin"))
+
+(use-package tramp-rpc
+  :after tramp
+  :custom
+  (tramp-rpc-deploy-git-build-policy 'release)
+  :vc (:url "https://github.com/ArthurHeymans/emacs-tramp-rpc"
+            :rev :last-release
+            :lisp-dir "lisp"))
 
 (defun hostname (host)
   (car (split-string host "\\.")))
@@ -432,8 +445,7 @@
   (completion-styles '(orderless basic))
   (completion-category-overrides '((file (styles partial-completion))))
   :config
-  (unless (version< emacs-version "31.1")
-    (setopt completion-pcm-leading-wildcard t)))
+  (setopt completion-pcm-leading-wildcard t))
 
 ;; 3. The Commands: Replaces Swiper and Counsel
 ;; Example configuration for Consult
@@ -515,28 +527,27 @@
   ;; (keymap-set consult-narrow-map (concat consult-narrow-key " ?") #'consult-narrow-help)
   )
 
-(unless (version< emacs-version "29.4")
-  (use-package consult-gh
-    :defer t
-    :after consult)
+(use-package consult-gh
+  :defer t
+  :after consult)
 
-  (use-package consult-gh-embark
-    :defer t
-    :after consult-gh
-    :config
-    (consult-gh-embark-mode +1))
+(use-package consult-gh-embark
+  :defer t
+  :after consult-gh
+  :config
+  (consult-gh-embark-mode +1))
 
-  (use-package consult-gh-forge
-    :defer t
-    :after consult-gh
-    :config
-    (consult-gh-forge-mode +1))
+(use-package consult-gh-forge
+  :defer t
+  :after consult-gh
+  :config
+  (consult-gh-forge-mode +1))
 
-  (use-package consult-gh-nerd-icons
-    :defer t
-    :after (consult-gh nerd-icons)
-    :config
-    (consult-gh-nerd-icons-mode +1)))
+(use-package consult-gh-nerd-icons
+  :defer t
+  :after (consult-gh nerd-icons)
+  :config
+  (consult-gh-nerd-icons-mode +1))
 
 (use-package consult-magit
   :defer t
@@ -602,20 +613,6 @@
   :config
   (keymap-unset corfu-map "RET"))
 
-;; Corfu's popup uses child frames, which didn't work in terminal
-;; frames before Emacs 31.  So for older Emacsen, use corfu-terminal
-;; to provide a terminal-friendly popup instead.
-(when (version< emacs-version "31.0")
-  (use-package corfu-terminal
-    :after corfu
-    :config
-    (defun my/corfu-terminal-set-up (&optional frame)
-      "Enable `corfu-terminal-mode' only when FRAME is a TTY frame."
-      (with-selected-frame (or frame (selected-frame))
-        (corfu-terminal-mode (if (display-graphic-p) -1 1))))
-    (add-hook 'server-after-make-frame-hook #'my/corfu-terminal-set-up)
-    (my/corfu-terminal-set-up)))
-
 (use-package cape
   :bind ("C-c p" . cape-prefix-map)
   :init
@@ -677,9 +674,6 @@
 (setopt use-short-answers t)
 (winner-mode 1)
 (size-indication-mode 1)
-(tool-bar-mode 0)
-(when (fboundp 'scroll-bar-mode)
-  (scroll-bar-mode 0))
 (show-paren-mode 1)
 (column-number-mode 1)
 (setopt inhibit-startup-screen t)
@@ -704,15 +698,6 @@
 
 (bind-key "C-c x" 'close-and-kill-next-pane)
 
-;;;; SYSTEM-SPECIFIC SETUP
-
-;; This check is built-in for Emacs 30
-(when (and
-       (eq system-type 'darwin)
-       (version< emacs-version "30.1")
-       (executable-find "gls"))
-  (setopt insert-directory-program "gls"))
-
 ;; For GUI windows, try fonts
 (defun my/set-preferred-font (frame)
   "Set the default font for FRAME if it is a graphical display"
@@ -734,5 +719,24 @@
 (put 'downcase-region 'disabled nil)
 (put 'upcase-region 'disabled nil)
 
+;;;; MACOS GUI STUFF
+(when (eq window-system 'ns)
+  (use-package mac-pseudo-daemon
+    :custom
+    (confirm-kill-emacs 'yes-or-no-p)
+    :config
+    (mac-pseudo-daemon-mode 1))
+
+  (when (getenv "EMACS_START_HIDDEN")
+      (add-hook 'window-setup-hook (lambda () (ns-hide-emacs t))))
+
+  (defun my/start-server-if-needed ()
+    (require 'server)
+    (unless (server-running-p)
+      (server-start)))
+
+  (add-hook 'emacs-startup-hook #'my/start-server-if-needed))
+
 ;;;; LOCAL SETUP
 (load (expand-file-name "init-local.el" user-emacs-directory) 'noerror)
+
