@@ -6,7 +6,7 @@
           (lambda () (setopt gc-cons-threshold 800000)))
 
 (setopt load-prefer-newer t)
-(setopt byte-compile-warnings '(not obsolete lexical docstrings docstring-quotes free-vars unresolved))
+(setq byte-compile-warnings '(not obsolete lexical docstrings free-vars unresolved))
 (setopt native-comp-async-report-warnings-errors nil)
 (setopt native-comp-async-jobs-number 1)
 
