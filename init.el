@@ -69,6 +69,20 @@
 (bind-key "C-x r q" 'save-buffers-kill-emacs)
 (bind-key "C-c r" 'revert-buffer)
 
+(when (eq window-system 'ns)
+  (use-package exec-path-from-shell
+    :demand t
+    :config
+    (setopt exec-path-from-shell-variables
+            '("PATH" "MANPATH" "NAME" "EMAIL" "SSH_AUTH_SOCK" "SSH_AGENT_PID"))
+    (exec-path-from-shell-initialize)
+    ;; Need to overwrite these manually since it's too late for
+    ;; auto-assignment.
+    (when-let* ((name (getenv "NAME")))
+      (setq user-full-name name))
+    (when-let* ((email (getenv "EMAIL")))
+      (setq user-mail-address email))))
+
 ;; recentf-mode
 (use-package recentf
   :demand t
