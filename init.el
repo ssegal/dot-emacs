@@ -222,6 +222,7 @@
 (setopt c-default-style (quote ((java-mode . "java") (awk-mode . "awk") (other . "meraki"))))
 
 (use-package editorconfig
+  :pin gnu
   :init
   (editorconfig-mode))
 
@@ -248,6 +249,7 @@
           sh-mode bash-ts-mode) . eglot-ensure))
 
 (use-package which-key
+  :pin gnu
   :init
   (which-key-mode))
 
@@ -299,6 +301,7 @@
 
 ;;;; TRAMP
 (use-package tramp
+  :pin gnu
   :custom
   (remote-file-name-inhibit-auto-save-visited t)
   (make-backup-files nil)
@@ -335,7 +338,7 @@
 ;;;; MARKDOWN
 
 (use-package markdown-ts-mode
-  :ensure nil
+  :pin gnu
   :mode ("\\.md\\'" "\\.mdx\\'" "\\.markdown\\'")
   :config
   (require 'markdown-ts-mode-x))
@@ -433,6 +436,14 @@
 
 ;; 1. The UI: Replaces Ivy core
 (use-package vertico
+  :demand t
+  :bind (:map vertico-map
+              ("<prior>" . vertico-scroll-down)
+              ("<next>" . vertico-scroll-up)
+              ("<kp-prior>" . vertico-scroll-down)
+              ("<kp-next>" . vertico-scroll-up))
+  :custom
+  (vertico-sort-function #'vertico-sort-history-alpha)
   :init
   (vertico-mode)
   :config
@@ -444,8 +455,7 @@
   :custom
   (completion-styles '(orderless basic))
   (completion-category-overrides '((file (styles partial-completion))))
-  :config
-  (setopt completion-pcm-leading-wildcard t))
+  (completion-pcm-leading-wildcard t))
 
 ;; 3. The Commands: Replaces Swiper and Counsel
 ;; Example configuration for Consult
@@ -485,7 +495,7 @@
          ("M-g i" . consult-imenu)
          ("M-g I" . consult-imenu-multi)
          ;; M-s bindings in `search-map'
-         ("M-s d" . consult-find)                  ;; Alternative: consult-fd
+         ("M-s d" . consult-fd)
          ("M-s c" . consult-locate)
          ("M-s g" . consult-grep)
          ("M-s G" . consult-git-grep)
@@ -511,8 +521,8 @@
   :init
 
   ;; Use Consult to select xref locations with preview
-  (setq xref-show-xrefs-function #'consult-xref
-        xref-show-definitions-function #'consult-xref)
+  (setopt xref-show-xrefs-function #'consult-xref
+          xref-show-definitions-function #'consult-xref)
 
   ;; Configure other variables and modes in the :config section,
   ;; after lazily loading the package.
@@ -520,7 +530,7 @@
 
   ;; Optionally configure the narrowing key.
   ;; Both < and C-+ work reasonably well.
-  (setq consult-narrow-key "<") ;; "C-+"
+  (setopt consult-narrow-key "<") ;; "C-+"
 
   ;; Optionally make narrowing help available in the minibuffer.
   ;; You may want to use `embark-prefix-help-command' or which-key instead.
@@ -571,17 +581,17 @@
   (marginalia-mode))
 
 (use-package embark
+  :demand t
+  :custom
+  (prefix-help-command #'embark-prefix-help-command)
+  (eldoc-documentation-strategy #'eldoc-documentation-compose-eagerly)
   :bind
   (("C-." . embark-act)         ;; Replaces M-o from Ivy
    ("M-." . embark-dwim)        ;; "Do What I Mean" contextual action
    ("C-h B" . embark-bindings)) ;; Alternative to major-mode help
 
   :init
-  ;; Optionally replace the minibuffer help with Embark
-  (setq prefix-help-command #'embark-prefix-help-command)
-
   (add-hook 'eldoc-documentation-functions #'embark-eldoc-first-target)
-  (setopt eldoc-documentation-strategy #'eldoc-documentation-compose-eagerly)
 
   ;; Add Embark to the mouse context menu.
   (add-hook 'context-menu-functions #'embark-context-menu 100)
@@ -663,11 +673,19 @@
 
 (use-package ai-code
   :demand t
-  :bind ("C-c a" . ai-code-menu)
+  :bind ("C-c i" . ai-code-menu)
   :config
   (ai-code-session-attention-mode 1)
   (with-eval-after-load 'magit
     (ai-code-magit-setup-transients)))
+
+(use-package org
+  :pin gnu
+  :custom
+  (org-replace-disputed-keys t)
+  :bind (("C-c l" . org-store-link)
+         ("C-c a" . org-agenda)
+         ("C-c c" . org-capture)))
 
 ;;;; MISC
 
@@ -684,6 +702,7 @@
 (setopt split-width-threshold 120)
 
 (use-package hexl
+  :ensure nil
   :commands (hexl-mode hexl-find-file hexlify-buffer)
   :custom
   (hexl-bits 8))
@@ -723,7 +742,7 @@
 (when (eq window-system 'ns)
   (use-package mac-pseudo-daemon
     :custom
-    (confirm-kill-emacs 'yes-or-no-p)
+    (confirm-kill-emacs #'yes-or-no-p)
     :config
     (mac-pseudo-daemon-mode 1))
 
