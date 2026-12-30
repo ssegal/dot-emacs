@@ -11,6 +11,7 @@
 (setopt native-comp-async-jobs-number 1)
 
 ;; Configure default GUI frame parameters before any are created.
-(tool-bar-mode 0)
+(when (fboundp 'tool-bar-mode)
+  (tool-bar-mode 0))
 (when (fboundp 'scroll-bar-mode)
   (scroll-bar-mode 0))
