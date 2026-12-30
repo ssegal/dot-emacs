@@ -55,19 +55,26 @@
   (package-install 'gnu-elpa-keyring-update))
 
 ;; Use ibuffer
-(bind-key "C-x C-b" 'ibuffer)
+(bind-key "C-x C-b" #'ibuffer)
 
 ;;;; EXTRA KEYMAPPINGS (default)
 (when (eq system-type 'darwin)
-  (bind-key [home] 'beginning-of-line)
-  (bind-key [end] 'end-of-line)
-  (bind-key "M-RET" 'toggle-frame-fullscreen)
-  (global-unset-key (kbd "<C-wheel-up>"))
-  (global-unset-key (kbd "<C-wheel-down>")))
+  (bind-key [home] #'beginning-of-line)
+  (bind-key [end] #'end-of-line)
+  (bind-key "M-RET" #'toggle-frame-fullscreen)
+  ;; It's really easy to accidentally trigger these when using a
+  ;; trackpad and some do silly things like zoom.  Others just give
+  ;; really annoying warnings.
+  (dolist (key '("C-<wheel-left>" "C-<wheel-right>" "C-<wheel-up>"
+                 "C-<wheel-down>" "<pinch>" "C-M-<wheel-up>"
+                 "C-M-<wheel-down>" "C-M-<wheel-left>"
+                 "C-M-<wheel-right>" "s-<wheel-up>" "s-<wheel-down>"
+                 "s-<wheel-left>" "s-<wheel-right>"))
+    (keymap-global-set key #'ignore)))
 
 (cua-mode 1)
-(bind-key "C-x r q" 'save-buffers-kill-emacs)
-(bind-key "C-c r" 'revert-buffer)
+(bind-key "C-x r q" #'save-buffers-kill-emacs)
+(bind-key "C-c r" #'revert-buffer)
 
 (when (eq window-system 'ns)
   (use-package exec-path-from-shell
@@ -577,7 +584,7 @@
   :defer t
   :hook (magit-status-mode . consult-magit-record-repo)
   :init
-  (bind-key "C-x C-g" 'consult-magit))
+  (bind-key "C-x C-g" #'consult-magit))
 
 (use-package consult-ghostel
   :init
@@ -729,7 +736,7 @@
   (if (not (one-window-p))
       (delete-window)))
 
-(bind-key "C-c x" 'close-and-kill-next-pane)
+(bind-key "C-c x" #'close-and-kill-next-pane)
 
 ;; For GUI windows, try fonts
 (defun my/set-preferred-font (frame)
