@@ -86,9 +86,9 @@
     ;; Need to overwrite these manually since it's too late for
     ;; auto-assignment.
     (when-let* ((name (getenv "NAME")))
-      (setq user-full-name name))
+      (setopt user-full-name name))
     (when-let* ((email (getenv "EMAIL")))
-      (setq user-mail-address email))))
+      (setopt user-mail-address email))))
 
 ;; recentf-mode
 (use-package recentf
@@ -143,7 +143,7 @@
 (setopt xterm-update-cursor t)
 (add-hook 'overwrite-mode-hook
           (lambda ()
-            (setq cursor-type (if overwrite-mode 'box 'bar))))
+            (setopt-local cursor-type (if overwrite-mode 'box 'bar))))
 
 ;;; kkp support is built-in for Emacs 32
 (when (version< emacs-version "32.0")
@@ -173,6 +173,7 @@
    ([remap describe-command] . helpful-command)
    ([remap describe-variable] . helpful-variable)
    ([remap describe-key] . helpful-key)
+   ([remap describe-symbol] . helpful-symbol)
    ("C-c C-d" . helpful-at-point)
    ("C-h F" . helpful-function)))
 
@@ -224,14 +225,7 @@
   :when (treesit-available-p)
   :defer t)
 
-;; I hate tabs.
 (setopt indent-tabs-mode nil)
-
-;; But Linus likes tabs, so monkey-patch the built-in "linux" style to
-;; enable indent-tabs-mode.
-(c-add-style "linux"
-             (append (cdr (assoc "linux" c-style-alist))
-                     '((indent-tabs-mode . t))))
 
 ;; A pretty good description of how most C/C++ code at Meraki is
 ;; formatted.
@@ -262,7 +256,6 @@
           mhtml-mode mhtml-ts-mode
           cmake-mode cmake-ts-mode
           css-mode css-ts-mode
-          bitbake-mode
           markdown-mode markdown-ts-mode
           nxml-mode
           rust-mode rust-ts-mode
@@ -338,9 +331,6 @@
             :rev :last-release
             :lisp-dir "lisp"))
 
-(defun hostname (host)
-  (car (split-string host "\\.")))
-
 ;;;; TERMINAL
 (use-package ghostel
   :defer t
@@ -366,7 +356,7 @@
 
 (add-hook 'prog-mode-hook (lambda ()
                             (display-line-numbers-mode 1)
-                            (setq show-trailing-whitespace t)))
+                            (setopt-local show-trailing-whitespace t)))
 
 (use-package rainbow-delimiters :defer t)
 
@@ -608,7 +598,7 @@
   (eldoc-documentation-strategy #'eldoc-documentation-compose-eagerly)
   :bind
   (("C-." . embark-act)         ;; Replaces M-o from Ivy
-   ("M-." . embark-dwim)        ;; "Do What I Mean" contextual action
+   ("C-;" . embark-dwim)        ;; "Do What I Mean" contextual action
    ("C-h B" . embark-bindings)) ;; Alternative to major-mode help
 
   :init
@@ -625,11 +615,7 @@
                  (window-parameters (no-other-window . t))
                  (window-height . shrink-to-fit))))
 
-;; Integrates Consult search buffers with Embark actions
-(use-package embark-consult
-  :hook
-  (embark-collect-mode . consult-preview-at-point-mode))
-
+(use-package embark-consult)
 (use-package embark-vc)
 
 ;; Corfu - modern completion UI that integrates with Vertico/Orderless
@@ -677,8 +663,10 @@
   (diff-hl-flydiff-mode 1))
 
 ;;;; UNIQUIFY
-(require 'uniquify)
-(setopt uniquify-buffer-name-style 'post-forward-angle-brackets)
+(use-package uniquify
+  :ensure nil
+  :custom
+  (uniquify-buffer-name-style 'post-forward-angle-brackets))
 
 ;;;; FRAME AND WINDOW NAVIGATION
 
@@ -687,8 +675,7 @@
   :demand t
   :bind ("M-o" . ace-window)
   :custom
-  ;; Jump to windows across all visible frames, replacing frame-tag.
-  (aw-scope 'visible))
+  (aw-scope 'frame))
 
 ;;;; AI
 
@@ -700,6 +687,8 @@
   (with-eval-after-load 'magit
     (ai-code-magit-setup-transients)))
 
+;;;; MISC
+
 (use-package org
   :pin gnu
   :custom
@@ -707,8 +696,6 @@
   :bind (("C-c l" . org-store-link)
          ("C-c a" . org-agenda)
          ("C-c c" . org-capture)))
-
-;;;; MISC
 
 (setopt use-short-answers t)
 (winner-mode 1)
@@ -727,16 +714,6 @@
   :commands (hexl-mode hexl-find-file hexlify-buffer)
   :custom
   (hexl-bits 8))
-
-(defun close-and-kill-next-pane ()
-  "If there are multiple windows, then close the other pane and kill the buffer in it also."
-  (interactive)
-  (other-window 1)
-  (kill-this-buffer)
-  (if (not (one-window-p))
-      (delete-window)))
-
-(bind-key "C-c x" #'close-and-kill-next-pane)
 
 ;; For GUI windows, try fonts
 (defun my/set-preferred-font (frame)
