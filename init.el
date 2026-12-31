@@ -3,10 +3,6 @@
 (when (version< emacs-version "31.1")
   (error "Emacs version 31.1 or later required"))
 
-;; Add a local path for non-package.el themes.
-(when (boundp 'custom-theme-load-path)
-  (add-to-list 'custom-theme-load-path (expand-file-name "themes"  user-emacs-directory)))
-
 ;; Move customizer stuff to another file so it doesn't clog up this
 ;; one.
 (setopt custom-file (expand-file-name "custom.el" user-emacs-directory))
@@ -26,12 +22,6 @@
   (make-directory my/auto-save-directory))
 (setopt auto-save-file-name-transforms
         `((".*" ,my/auto-save-directory t)))
-
-;; Make my own local lisp directory
-(defconst my/lisp-directory (expand-file-name "lisp" user-emacs-directory))
-(unless (file-directory-p my/lisp-directory)
-  (make-directory my/lisp-directory))
-(add-to-list 'load-path my/lisp-directory)
 
 ;; package.el
 (require 'package)
