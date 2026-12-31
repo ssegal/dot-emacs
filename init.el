@@ -9,19 +9,24 @@
 (load custom-file 'noerror)
 
 ;; Backups, go hide!
-(defconst my/backup-directory (expand-file-name "backups" user-emacs-directory))
-(unless (file-directory-p my/backup-directory)
-  (make-directory my/backup-directory))
-(setopt backup-directory-alist `((".*" . ,my/backup-directory))
-        delete-old-versions t
-        version-control t)
+(defun my/ensure-state-directory (name)
+  "Return directory NAME (with trailing slash) under `user-emacs-directory', creating it."
+  (let ((dir (expand-file-name (file-name-as-directory name) user-emacs-directory)))
+    (make-directory dir t)
+    dir))
 
-;; Auto-saves, go hide too!
-(defconst my/auto-save-directory (expand-file-name "autosaves" user-emacs-directory))
-(unless (file-directory-p my/auto-save-directory)
-  (make-directory my/auto-save-directory))
+(setopt backup-directory-alist `((".*" . ,(my/ensure-state-directory "backups")))
+        delete-old-versions t
+        version-control t
+        ;; Don't make backups of remote files (tramp).
+        backup-enable-predicate
+        (lambda (name)
+          (and (normal-backup-enable-predicate name)
+               (not (file-remote-p name)))))
+
+;; Auto-saves, go hide too!  The directory must end in a slash.
 (setopt auto-save-file-name-transforms
-        `((".*" ,my/auto-save-directory t)))
+        `((".*" ,(my/ensure-state-directory "autosaves") t)))
 
 ;; package.el
 (require 'package)
@@ -91,14 +96,11 @@
 
 (use-package modus-themes
   :demand t
-  :pin melpa
   :custom
   (modus-themes-italic-constructs t)
   (modus-themes-bold-constructs nil)
   :config
   (modus-themes-load-theme 'modus-vivendi))
-  (with-eval-after-load 'tab-bar
-    (setopt tab-bar-separator " "))
 
 (use-package doom-modeline
   :custom
@@ -108,14 +110,13 @@
 
 (tab-bar-mode 1)
 (setopt tab-bar-tab-hints t
+        tab-bar-separator " "
         tab-bar-select-tab-modifiers '(meta))
 (add-to-list 'tab-bar-format #'tab-bar-format-align-right t)
 
 (tab-bar-history-mode 1)
 
 (xterm-mouse-mode 1)
-(delete-selection-mode 1)
-(transient-mark-mode 1)
 (context-menu-mode 1)
 (mouse-shift-adjust-mode 1)
 (global-hl-line-mode 1)
@@ -143,12 +144,6 @@
 (setopt xref-search-program 'ripgrep)
 (setopt grep-command "rg -nS --no-heading ")
 (setopt grep-use-null-device nil)
-
-(use-package auth-source-1password
-  :custom
-  (auth-source-1password-vault "Emacs")
-  :config
-  (auth-source-1password-enable))
 
 (use-package rg
   :config
@@ -178,9 +173,7 @@
   (shell-command-with-editor-mode 1))
 
 (use-package magit
-  :defer t
-  :init
-  (require 'git-commit))
+  :defer t)
 
 (use-package magit-lfs
   :after magit
@@ -200,7 +193,7 @@
   :ensure nil
   :when (treesit-available-p)
   :custom
-  (treesit-auto-install-grammars 'ask)
+  (treesit-auto-install-grammar 'ask)
   (treesit-enabled-modes t))
 
 (use-package devicetree-ts-mode
@@ -209,11 +202,6 @@
   :defer t
   :init
   (add-to-list 'major-mode-remap-alist '(dts-mode . devicetree-ts-mode)))
-
-(use-package treesit-fold
-  :after treesit
-  :when (treesit-available-p)
-  :defer t)
 
 (setopt indent-tabs-mode nil)
 
@@ -233,24 +221,11 @@
 
 (use-package eglot
   :pin gnu
-  :hook ((python-mode python-ts-mode
-          go-mode go-ts-mode
-          c-mode c-ts-mode
-          c++-mode c++-ts-mode
-          yaml-mode yaml-ts-mode
-          typescript-mode typescript-ts-mode
-          js-mode js-ts-mode
-          json-mode json-ts-mode
-          dockerfile-mode dockerfile-ts-mode
-          html-mode html-ts-mode
-          mhtml-mode mhtml-ts-mode
-          cmake-mode cmake-ts-mode
-          css-mode css-ts-mode
-          markdown-mode markdown-ts-mode
-          nxml-mode
-          rust-mode rust-ts-mode
-          toml-mode toml-ts-mode
-          sh-mode bash-ts-mode) . eglot-ensure))
+  :hook ((python-ts-mode go-ts-mode c-ts-mode c++-ts-mode yaml-ts-mode
+          typescript-ts-mode js-ts-mode json-ts-mode dockerfile-ts-mode
+          html-ts-mode mhtml-ts-mode cmake-ts-mode css-ts-mode
+          markdown-ts-mode rust-ts-mode toml-ts-mode bash-ts-mode
+          nxml-mode) . eglot-ensure))
 
 (use-package which-key
   :pin gnu
@@ -308,7 +283,6 @@
   :pin gnu
   :custom
   (remote-file-name-inhibit-auto-save-visited t)
-  (make-backup-files nil)
   (tramp-propagate-emacsclient-tramp t)
   :config
   (add-to-list 'tramp-remote-path "~/.local/bin"))
@@ -350,7 +324,6 @@
 
 (use-package rainbow-delimiters :defer t)
 
-(require 'project)
 (use-package treemacs
   :config
   (treemacs-follow-mode t)
@@ -390,18 +363,17 @@
   (add-to-list 'nerd-icons-mode-icon-alist '(ghostel-mode nerd-icons-devicon "nf-dev-terminal"))
   ;; Use nerd icons for glyphs in tab bar, with support for mouse-overs in GUI frames
   (with-eval-after-load 'tab-bar
-    (setopt tab-bar-close-button (propertize
-                                  (concat " " (nerd-icons-codicon "nf-cod-close" :height 0.6 :v-adjust 0.3) " ")
-                                  'close-tab t)
-            tab-bar-back-button (propertize
-                                 (concat " " (nerd-icons-codicon "nf-cod-arrow_left" :height 0.8 :v-adjust 0.2) " ")
-                                 'mouse-face '(:inherit tab-bar :box (:line-width (-1 . -1) :style released-button)))
-            tab-bar-forward-button (propertize
-                                 (concat " " (nerd-icons-codicon "nf-cod-arrow_right" :height 0.8 :v-adjust 0.2) " ")
-                                 'mouse-face '(:inherit tab-bar :box (:line-width (-1 . -1) :style released-button)))
-            tab-bar-new-button (propertize
-                                 (concat " " (nerd-icons-codicon "nf-cod-add" :height 0.8 :v-adjust 0.2) " ")
-                                 'mouse-face '(:inherit tab-bar :box (:line-width (-1 . -1) :style released-button))))))
+    (defun my/tab-bar-button (icon height v-adjust &rest props)
+      "Return a tab-bar button string for codicon ICON."
+      (apply #'propertize
+             (concat " " (nerd-icons-codicon icon :height height :v-adjust v-adjust) " ")
+             props))
+    (let ((hover '(mouse-face (:inherit tab-bar
+                               :box (:line-width (-1 . -1) :style released-button)))))
+      (setopt tab-bar-close-button (my/tab-bar-button "nf-cod-close" 0.6 0.3 'close-tab t)
+              tab-bar-back-button (apply #'my/tab-bar-button "nf-cod-arrow_left" 0.8 0.2 hover)
+              tab-bar-forward-button (apply #'my/tab-bar-button "nf-cod-arrow_right" 0.8 0.2 hover)
+              tab-bar-new-button (apply #'my/tab-bar-button "nf-cod-add" 0.8 0.2 hover)))))
 
 (use-package treemacs-nerd-icons
   :after (treemacs nerd-icons)
@@ -437,7 +409,6 @@
 
 ;; 1. The UI: Replaces Ivy core
 (use-package vertico
-  :demand t
   :bind (:map vertico-map
               ("<prior>" . vertico-scroll-down)
               ("<next>" . vertico-scroll-up)
@@ -467,7 +438,6 @@
          ("C-c h" . consult-history)
          ("C-c k" . consult-kmacro)
          ("C-c m" . consult-man)
-         ("C-c i" . consult-info)
          ([remap Info-search] . consult-info)
          ;; C-x bindings in `ctl-x-map'
          ("C-x M-:" . consult-complex-command)     ;; orig. repeat-complex-command
@@ -566,6 +536,7 @@
   :init
   (bind-key "C-x C-g" #'consult-magit))
 
+(require 'project) ; for `project-prefix-map'
 (use-package consult-ghostel
   :init
   (consult-ghostel-mode)
@@ -592,7 +563,7 @@
    ("C-h B" . embark-bindings)) ;; Alternative to major-mode help
 
   :init
-  (add-hook 'eldoc-documentation-functions #'embark-eldoc-first-target)
+  ;; (add-hook 'eldoc-documentation-functions #'embark-eldoc-first-target)
 
   ;; Add Embark to the mouse context menu.
   (add-hook 'context-menu-functions #'embark-context-menu 100)
@@ -605,8 +576,10 @@
                  (window-parameters (no-other-window . t))
                  (window-height . shrink-to-fit))))
 
-(use-package embark-consult)
-(use-package embark-vc)
+(use-package embark-consult
+  :after (embark consult))
+(use-package embark-vc
+  :after embark)
 
 ;; Corfu - modern completion UI that integrates with Vertico/Orderless
 (use-package corfu
@@ -639,8 +612,7 @@
      "Output\\*$"
      "\\*Async Shell Command\\*"
      help-mode
-     compliation-mode
-     vterm-mode))
+     compilation-mode))
   :config
   (popper-mode +1)
   (popper-echo-mode +1))
@@ -662,7 +634,6 @@
 
 (windmove-default-keybindings 'meta)
 (use-package ace-window
-  :demand t
   :bind ("M-o" . ace-window)
   :custom
   (aw-scope 'frame))
@@ -690,7 +661,6 @@
 (setopt use-short-answers t)
 (winner-mode 1)
 (size-indication-mode 1)
-(show-paren-mode 1)
 (column-number-mode 1)
 (setopt inhibit-startup-screen t)
 (pixel-scroll-precision-mode 1)
@@ -706,21 +676,17 @@
   (hexl-bits 8))
 
 ;; For GUI windows, try fonts
-(defun my/set-preferred-font (frame)
-  "Set the default font for FRAME if it is a graphical display"
-  (with-selected-frame frame
+(defun my/set-preferred-font (&optional frame)
+  "Set the default font for FRAME if it is a graphical display."
+  (with-selected-frame (or frame (selected-frame))
     (when (display-graphic-p)
-      (let ((font-name
-             (cond
-              ((member "JetBrainsMono Nerd Font" (font-family-list)) "JetBrainsMono Nerd Font-12")
-              ((member "JetBrains Mono" (font-family-list)) "JetBrains Mono-12")
-              ((member "Menlo" (font-family-list)) "Menlo-12")
-              ((member "Cascadia Code" (font-family-list)) "Cascadia Code-12")
-              ((member "DejaVu Sans Mono" (font-family-list)) "DejaVu Sans Mono-12")
-              (t "Monospace-12"))))
-        (set-frame-font font-name nil t)))))
+      (when-let* ((family (seq-find #'find-font
+                                    (mapcar (lambda (f) (font-spec :family f))
+                                            '("JetBrainsMono Nerd Font" "JetBrains Mono"
+                                              "Menlo" "Cascadia Code" "DejaVu Sans Mono")))))
+        (set-frame-font (font-spec :family (font-get family :family) :size 12) nil t)))))
 
-(add-hook 'after-init-hook (lambda () (my/set-preferred-font (selected-frame))))
+(add-hook 'after-init-hook #'my/set-preferred-font)
 (add-hook 'after-make-frame-functions #'my/set-preferred-font)
 
 (put 'downcase-region 'disabled nil)
@@ -735,7 +701,7 @@
     (mac-pseudo-daemon-mode 1))
 
   (when (getenv "EMACS_START_HIDDEN")
-      (add-hook 'window-setup-hook (lambda () (ns-hide-emacs t))))
+    (add-hook 'window-setup-hook (lambda () (ns-hide-emacs t))))
 
   (defun my/start-server-if-needed ()
     (require 'server)
